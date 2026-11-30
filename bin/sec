@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ACCOUNT="cli-secret"
+
+usage() {
+  cat <<'EOF'
+sec — Ephemeral secret injection via macOS Keychain
+
+Usage:
+  sec <command> [arguments]
+
+Commands:
+  set <VAR>                    Store or update a secret (prompts securely)
+  ls                           List all stored secret names
+  rm <VAR>                     Remove a secret from Keychain
+  run <VAR...> -- <cmd...>     Inject secrets into a single command's env
+  -h, --help                   Show this help message
+
+Examples:
+  sec set HF_TOKEN
+  sec ls
+  sec run HF_TOKEN -- hf download google/gemma-4-26b-a4b
+  sec run HF_TOKEN OPENAI_API_KEY -- python run_pipeline.py
+EOF
+}
+
+case "${1:-}" in
+  -h|--help|help|"")
+    usage
+    exit 0
+    ;;
+
+  set)
+    if [[ -z "${2:-}" ]]; then
+      echo "Error: missing variable name." >&2
+      echo "Usage: sec set <VAR_NAME>" >&2
+      exit 1
+    fi
+    security add-generic-password -U -a "$ACCOUNT" -s "$2" -w
+    echo "Saved '$2' to Keychain."
+    ;;
+
+  ls|list)
+    security dump-keychain login.keychain-db \
+      | awk -F'"' -v acct="$ACCOUNT" '$0 ~ "\"acct\"<blob>=\""acct"\"" {f=1} f && /"svce"<blob>=/ {print $4; f=0}' \
+      | sort -u
+    ;;
+
+  rm|delete)
+    if [[ -z "${2:-}" ]]; then
+      echo "Error: missing variable name." >&2
+      echo "Usage: sec rm <VAR_NAME>" >&2
+      exit 1
+    fi
+    security delete-generic-password -a "$ACCOUNT" -s "$2" >/dev/null
+    echo "Removed '$2' from Keychain."
+    ;;
+
+  run)
+    shift
+    env_args=()
+    while [[ $# -gt 0 && "$1" != "--" ]]; do
+      val=$(security find-generic-password -a "$ACCOUNT" -s "$1" -w 2>/dev/null) || {
+        echo "Error: '$1' not found in Keychain (account: $ACCOUNT)." >&2
+        exit 1
+      }
+      env_args+=("$1=$val")
+      shift
+    done
+
+    if [[ "${1:-}" != "--" ]]; then
+      echo "Error: missing '--' separator before command." >&2
+      echo "Usage: sec run <VAR1> [VAR2...] -- <command> [args...]" >&2
+      exit 1
+    fi
+    shift
+
+    if [[ $# -eq 0 ]]; then
+      echo "Error: no command specified after '--'." >&2
+      echo "Usage: sec run <VAR1> [VAR2...] -- <command> [args...]" >&2
+      exit 1
+    fi
+
+    exec env "${env_args[@]}" "$@"
+    ;;
+
+  *)
+    echo "Error: unknown command '$1'" >&2
+    echo "Run 'sec --help' for usage." >&2
+    exit 1
+    ;;
+esac
+
