@@ -8,7 +8,7 @@ BIN_DIR="$HOME/.local/bin"
 mkdir -p "$WORKSPACE" "$BIN_DIR"
 
 # 1. Symlink Zsh config
-ln -sf "$REPO_DIR/zshrc" "$HOME/.zshrc"
+ln -sf "$REPO_DIR/.zshrc" "$HOME/.zshrc"
 
 # 2. Symlink any local scripts in shell-config/bin/ (if present)
 if [[ -d "$REPO_DIR/bin" ]]; then
