@@ -4,9 +4,9 @@ Personal macOS Zsh configuration and declarative CLI tool bootstrapper.
 
 ## Contents
 
-- **`zshrc`** — Lightweight Zsh prompt, aliases, `pyenv` initialization, and standard completions.
+- **`.zshrc`** — Lightweight Zsh prompt, aliases, `pyenv` initialization, and standard completions.
 - **`tools.txt`** — Declarative manifest mapping external Git repositories to executable commands in `~/.local/bin`.
-- **`install.sh`** — Bootstrap script that symlinks `zshrc`, clones any missing CLI repositories into `~/workspace/`, and links their entry points into `~/.local/bin`.
+- **`install.sh`** — Bootstrap script that symlinks `.zshrc`, clones any missing CLI repositories into `~/workspace/`, and links their entry points into `~/.local/bin`.
 
 ## Setup
 
