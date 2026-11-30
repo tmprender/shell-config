@@ -1,0 +1,4 @@
+# Format: <git_repo_url> <entrypoint_in_repo> <command_name>
+https://github.com/tmprender/sec-cli.git          sec         sec
+https://github.com/tmprender/flatten_json.git flatten.py  fj
+

@@ -1,77 +1,36 @@
 # shell-config
 
-Personal macOS Zsh configuration and lightweight CLI utilities.
+Personal macOS Zsh configuration and declarative CLI tool bootstrapper.
 
 ## Contents
 
-- **`zshrc`** — Lightweight Zsh prompt, aliases, `pyenv` setup, and tab-completion rules.
-- **`bin/`** — Standalone CLI utilities symlinked into `~/.local/bin`:
-  - **`sec`** — Ephemeral secret runner backed by macOS Keychain (`security`).
-
----
+- **`zshrc`** — Lightweight Zsh prompt, aliases, `pyenv` initialization, and standard completions.
+- **`tools.txt`** — Declarative manifest mapping external Git repositories to executable commands in `~/.local/bin`.
+- **`install.sh`** — Bootstrap script that symlinks `zshrc`, clones any missing CLI repositories into `~/workspace/`, and links their entry points into `~/.local/bin`.
 
 ## Setup
 
-Clone the repository and symlink `zshrc` and all executables in `bin/` into your home directory so edits stay tracked in Git:
+Clone the repository and run the bootstrap script on any new macOS machine:
 
 ```bash
-git clone https://github.com ~/workspace/shell-config
+git clone https://github.com/tmprender/shell-config.git ~/workspace/shell-config
 cd ~/workspace/shell-config
-
-# Link Zsh config
-ln -sf "\$(pwd)/zshrc" ~/.zshrc
-
-# Make all scripts in bin/ executable and symlink them into ~/.local/bin
-mkdir -p ~/.local/bin
-chmod +x bin/*
-for script in "\$(pwd)"/bin/*; do
-  ln -sf "\$script" ~/.local/bin/"(basename "script")"
-done
+chmod +x install.sh
+./install.sh
 
 # Reload shell
 exec zsh
 ```
 
-*(Note: Ensure `~/.local/bin` is exported in your local `~/.zshenv` or `~/.zprofile` so linked scripts are available globally.)*
+*(Note: Ensure `~/.local/bin` is exported in your local `~/.zshenv` or `~/.zprofile` so linked utilities are available globally across interactive shells, subshells, and background tools.)*
 
-### Adding New Scripts
-Drop any executable script into `bin/` (without a file extension), `chmod +x bin/<name>`, and symlink it into `~/.local/bin/`:
+## Managing CLI Tools (`tools.txt`)
 
-```bash
-ln -sf "\$(pwd)/bin/<name>" ~/.local/bin/<name>
-rehash
+External CLI utilities are tracked in their own repositories and declared in `tools.txt` using the format `<repo_url> <entrypoint_in_repo> <command_name>`:
+
+```text
+https://github.com/tmprender/sec-cli.git sec sec
+https://github.com/tmprender/flatten_json.git flatten.py  fj
 ```
 
----
-
-## Included Utilities
-
-### `sec` — Ephemeral Keychain Secret Runner
-
-`sec` wraps macOS's native `security` CLI to store API keys and tokens in your login Keychain and inject them into a single command's environment at runtime—keeping secrets off disk in plaintext and out of your persistent shell `env`.
-
-#### Key Features
-- **Zero plaintext files:** Secrets stay encrypted in macOS Keychain under a dedicated `cli-secret` namespace.
-- **No persistent shell pollution:** Uses `exec env` so injected variables exist only inside the target process and vanish immediately on exit.
-- **No shell history leaks:** `sec set` uses hidden input prompts so tokens never hit `~/.zsh_history`.
-- **Zsh tab-completion:** Pressing `Tab` after `sec run ` or `sec rm ` autocompletes stored secret names.
-
-#### Usage
-
-```bash
-# Store or update a secret (prompts securely)
-sec set HF_TOKEN
-
-# List all stored secret names
-sec ls
-
-# Inject one or more secrets into a single command
-sec run HF_TOKEN -- hf download google/gemma-4-26b-a4b
-sec run HF_TOKEN OPENAI_API_KEY -- python run_pipeline.py
-
-# Remove a secret
-sec rm HF_TOKEN
-
-# Show help
-sec --help
-```
+To add a new CLI tool later, append a line to `tools.txt` and re-run `./install.sh`.
